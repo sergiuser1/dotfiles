@@ -8,6 +8,12 @@ start_once(){
 }
 
 $HOME/bin/keyboard
+
+# Keep touchpad active while typing (for gaming)
+for id in $(xinput list --id-only 2>/dev/null); do
+    xinput list-props "$id" 2>/dev/null | grep -q "Disable While Typing Enabled (" &&
+        xinput set-prop "$id" "libinput Disable While Typing Enabled" 0
+done
 killall -q sxhkd; sxhkd -c $HOME/.config/sxhkd/sxhkdrc &
 
 mon_arr=( $(xrandr | grep " connected" | cut -f 1 -d " " ) )

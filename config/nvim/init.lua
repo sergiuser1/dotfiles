@@ -1183,8 +1183,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("easy-dotnet-lsp-attach", { clear = true }),
   callback = function(args)
     local client = vim.lsp.get_client_by_id(args.data.client_id)
-    if client and client.name == "easy_dotnet" then
-      on_attach(client, args.buf)
+    if not client then
+      return
+    end
+    -- Run our keymaps for every server here rather than via
+    -- vim.lsp.config("*", { on_attach = ... }): server configs that ship their
+    -- own on_attach (e.g. nvim-lspconfig's rust_analyzer) replace the "*" one.
+    on_attach(client, args.buf)
+    if client.name == "easy_dotnet" then
       vim.defer_fn(function()
         if not client:is_stopped() and vim.api.nvim_buf_is_valid(args.buf) then
           refresh_pull_diagnostics(client, args.buf)
@@ -1226,7 +1232,9 @@ local servers = {
   rust_analyzer = {
     settings = {
       ["rust-analyzer"] = {
-        checkOnSave = false, -- disable save-only checking
+        -- runs `cargo check` on save; this is where real compiler errors
+        -- (and their quick-fix code actions) come from. false = no diagnostics.
+        checkOnSave = true,
         diagnostics = {
           enable = true,
         },
@@ -1264,8 +1272,8 @@ local capabilities = vim.lsp.protocol.make_client_capabilities()
 capabilities = require("cmp_nvim_lsp").default_capabilities(capabilities)
 
 -- Global defaults applied to every server, plus per-server overrides above.
+-- (keymaps are set in the LspAttach autocmd above, not via on_attach here)
 vim.lsp.config("*", {
-  on_attach = on_attach,
   capabilities = capabilities,
 })
 for name, cfg in pairs(servers) do
